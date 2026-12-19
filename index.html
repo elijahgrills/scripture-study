@@ -2248,7 +2248,7 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
    Object.keys(meta.base).forEach(k=>{const m=meta.base[k];if(!(k in loc)&&!m.d)meta.base[k]={h:m.h,t:now,d:1,x:1}});
    let since=Math.max(0,meta.cursor-600000),maxu=meta.cursor;
    for(;;){const r=await fetch(CFG.url+"/rest/v1/records?select=key,value,updated_at,deleted&updated_at=gt."+since+"&order=updated_at.asc&limit=1000",{headers:H(tk)});
-    if(!r.ok)throw new Error("pull "+r.status);const rows=await r.json();
+    if(!r.ok)throw new Error("pull "+r.status+" "+(await r.text()).slice(0,140));const rows=await r.json();
     rows.forEach(x=>{maxu=Math.max(maxu,x.updated_at);const m=meta.base[x.key],rh=x.deleted?"":hash(JSON.stringify(x.value));
      if(m&&!x.deleted&&!m.d&&m.h===rh){m.x=0;return}
      if(m&&m.d&&x.deleted){m.x=0;return}
@@ -2258,10 +2258,10 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
    const up=Object.keys(meta.base).filter(k=>meta.base[k].x);
    for(let i=0;i<up.length;i+=100){const b=up.slice(i,i+100),stamp=Date.now();
     const r=await fetch(CFG.url+"/rest/v1/records?on_conflict=user_id,key",{method:"POST",headers:Object.assign(H(tk),{Prefer:"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify(b.map(k=>({key:k,value:meta.base[k].d?null:loc[k],updated_at:stamp,deleted:!!meta.base[k].d})))});
-    if(!r.ok)throw new Error("push "+r.status);b.forEach(k=>{meta.base[k].x=0;meta.base[k].t=stamp});maxu=Math.max(maxu,stamp)}
+    if(!r.ok)throw new Error("push "+r.status+" "+(await r.text()).slice(0,140));b.forEach(k=>{meta.base[k].x=0;meta.base[k].t=stamp});maxu=Math.max(maxu,stamp)}
    meta.first=1;meta.cursor=maxu;sv();
    setMsg("Synced "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));finish()
-  }catch(e){sv();setMsg(navigator.onLine===false?"Offline: will sync when you're back online":"Could not sync, will try again")}
+  }catch(e){sv();setMsg(navigator.onLine===false?"Offline: will sync when you're back online":"Could not sync: "+String(e&&e.message||e).slice(0,160))}
   busy=false}
  const later=ms=>{clearTimeout(timer);if(auth)timer=setTimeout(sync,ms)};
  const _save=save;save=function(){const r=_save.apply(this,arguments);later(4000);return r};
