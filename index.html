@@ -835,8 +835,8 @@ body.sm #read .row>.vn>span::after{content:"";display:inline-block;width:6px;hei
 :root[data-skin="sepia"] #qgl .qvs .qm{background:color-mix(in srgb,var(--acc) 42%,transparent);color:var(--fg);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
 #qgl .qvs .qm{background:color-mix(in srgb,var(--acc) 34%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)}
 
-#bar.nn.dock{top:var(--dt,0px);bottom:auto}
-@media (max-width:599px){#bar.nn.dock{left:var(--kl,10px);right:auto;width:var(--kw,auto);max-width:none;margin:0}}
+#bar.nn.dock{position:static;transform:none;margin:0;left:auto;right:auto;bottom:auto;width:auto;max-width:none;box-shadow:none;border-radius:20px;padding:10px 10px 10px;gap:8px;background:var(--card);transition:none}
+#bar.nn.dock #nb button{height:40px}
 </style>
 </head>
 <body>
@@ -1963,15 +1963,13 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
  const bar=$("#bar"),vv=window.visualViewport;if(!bar||!vv)return;
  let last=-1,raf=0;const coarse=matchMedia("(pointer:coarse)"),iosTop=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1),own=(()=>{try{return window.top===window.self}catch(e){return false}})();/* iOS shows its own arrows/Done strip above the keyboard when the page runs on its own (not inside another app's web view) and the page cannot see it, so the bar must clear it */
  let base=innerHeight,t0=0;addEventListener("orientationchange",()=>setTimeout(()=>{base=innerHeight},600));
- /* touch screens: the menu is docked to the note being written (just under it, or above it when the keyboard leaves no room) instead of the keyboard, so the keyboard's own toolbar can never cover it */
- const dock=()=>{const nn=bar.classList.contains("nn"),on=bar.classList.contains("dock");
-  if(!nn){if(on){bar.classList.remove("dock");["--dt","--kl","--kw"].forEach(p=>bar.style.removeProperty(p))}return}
-  const a=document.activeElement,n=a&&a.closest&&a.closest(".note");if(!n)return;
+ /* touch screens: the formatting menu is not a floating window: it sits in the page directly under the note being written, and goes away when the note is left */
+ const reveal=()=>{[80,320,750].forEach(t=>setTimeout(()=>{if(!bar.classList.contains("dock"))return;const acc=(iosTop&&own)?56:0,bot=vv.offsetTop+vv.height-acc-10,r=bar.getBoundingClientRect();if(r.bottom<=bot)return;const d=r.bottom-bot;let e=bar.parentElement;while(e&&e!==document.body){const c=getComputedStyle(e);if(/(auto|scroll)/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+2){e.scrollTop+=d;return}e=e.parentElement}scrollBy(0,d)},t))};
+ const dock=()=>{const nn=bar.classList.contains("nn");
+  if(!nn){if(bar.classList.contains("dock"))bar.classList.remove("dock");if(bar.classList.contains("kb"))bar.classList.remove("kb");if(bar.parentElement!==document.body)document.body.appendChild(bar);return}
+  const a=document.activeElement,n=a&&a.closest&&a.closest(".note"),nc=n&&(n.closest(".nc")||n);if(!nc)return;
   if(bar.classList.contains("kb"))bar.classList.remove("kb");
-  const r=n.getBoundingClientRect(),bh=bar.offsetHeight||80,top0=vv.offsetTop+8,acc=(iosTop&&own)?56:0,bot=vv.offsetTop+vv.height-acc-8-bh;
-  let t=r.bottom+8;if(t>bot)t=r.top-bh-8;t=Math.max(top0,Math.min(t,bot));
-  if(!on)bar.classList.add("dock");bar.style.setProperty("--dt",Math.round(t)+"px");
-  const W=Math.round(vv.width);if(W<600){bar.style.setProperty("--kl",Math.round(vv.offsetLeft)+10+"px");bar.style.setProperty("--kw",W-20+"px")}else{bar.style.removeProperty("--kl");bar.style.removeProperty("--kw")}};
+  if(bar.previousElementSibling!==nc||bar.parentElement!==nc.parentElement){nc.insertAdjacentElement("afterend",bar);bar.classList.add("dock");reveal()}else if(!bar.classList.contains("dock"))bar.classList.add("dock")};
  const upd=()=>{if(coarse.matches){dock();return}const nn=bar.classList.contains("nn");let kb=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));
   if(!nn){t0=0;base=Math.max(base,innerHeight)}else{if(!t0)t0=Date.now();
    /* the page itself got shorter when the keyboard opened (the layout already ends at the keyboard): the viewport numbers would count the keyboard twice, so the menu simply sits at the bottom edge */
