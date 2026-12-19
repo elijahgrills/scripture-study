@@ -1958,7 +1958,7 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
 /* ---------- note formatting menu: rides on top of the on-screen keyboard and stays put ---------- */
 (function(){
  const bar=$("#bar"),vv=window.visualViewport;if(!bar||!vv)return;
- let last=-1,raf=0;const coarse=matchMedia("(pointer:coarse)");
+ let last=-1,raf=0;const coarse=matchMedia("(pointer:coarse)"),iosTop=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1),own=(()=>{try{return window.top===window.self}catch(e){return false}})();/* iOS shows its own arrows/Done strip above the keyboard when the page runs on its own (not inside another app's web view) and the page cannot see it, so the bar must clear it */
  let base=innerHeight,t0=0;addEventListener("orientationchange",()=>setTimeout(()=>{base=innerHeight},600));
  const upd=()=>{const nn=bar.classList.contains("nn");let kb=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));
   if(!nn){t0=0;base=Math.max(base,innerHeight)}else{if(!t0)t0=Date.now();
@@ -1966,7 +1966,7 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
    if(base-innerHeight>150)kb=0;else
    /* some phone web views report nothing at all when the keyboard opens and the page needs no scrolling: after a moment with no sign of it, assume a typical keyboard height so the menu is never hidden behind it */
    if(coarse.matches&&kb<=6&&Date.now()-t0>300)kb=Math.round(innerHeight*(innerHeight>innerWidth?.41:.52))}
-    const on=nn&&(kb>6||coarse.matches),W=Math.round(vv.width),key=on?kb+1+"|"+W+"|"+Math.round(vv.offsetLeft):0;if(key!==last){last=key;bar.classList.toggle("kb",on);if(on){bar.style.setProperty("--kb",kb+"px");if(W<600){bar.style.setProperty("--kl",Math.round(vv.offsetLeft)+10+"px");bar.style.setProperty("--kw",W-20+"px")}else{bar.style.removeProperty("--kl");bar.style.removeProperty("--kw")}}else{bar.style.removeProperty("--kb");bar.style.removeProperty("--kl");bar.style.removeProperty("--kw")}}};
+    if(nn&&kb>6&&iosTop&&own)kb+=56;const on=nn&&(kb>6||coarse.matches),W=Math.round(vv.width),key=on?kb+1+"|"+W+"|"+Math.round(vv.offsetLeft):0;if(key!==last){last=key;bar.classList.toggle("kb",on);if(on){bar.style.setProperty("--kb",kb+"px");if(W<600){bar.style.setProperty("--kl",Math.round(vv.offsetLeft)+10+"px");bar.style.setProperty("--kw",W-20+"px")}else{bar.style.removeProperty("--kl");bar.style.removeProperty("--kw")}}else{bar.style.removeProperty("--kb");bar.style.removeProperty("--kl");bar.style.removeProperty("--kw")}}};
  /* the keyboard slides in over a few hundred ms and phones nudge the page while it does: follow it frame by frame while a note is open */
  const loop=()=>{raf=0;upd();if(bar.classList.contains("nn"))raf=requestAnimationFrame(loop)};
  const kick=()=>{upd();if(!raf&&bar.classList.contains("nn"))raf=requestAnimationFrame(loop)};
