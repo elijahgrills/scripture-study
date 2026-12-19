@@ -837,6 +837,9 @@ body.sm #read .row>.vn>span::after{content:"";display:inline-block;width:6px;hei
 
 #bar.nn.dock{position:static;transform:none;margin:0;left:auto;right:auto;bottom:auto;width:auto;max-width:none;box-shadow:none;border-radius:20px;padding:10px 10px 10px;gap:8px;background:var(--card);transition:none}
 #bar.nn.dock #nb button{height:40px}
+#sync-g input{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:inherit}
+#sync-g button{padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-weight:600;cursor:pointer;margin-right:8px}
+#sync-g .sy-s{font-size:14px;margin-bottom:4px}#sync-g .sy-m{font-size:12px;color:var(--mut);margin:2px 0 8px;min-height:15px}
 </style>
 </head>
 <body>
@@ -2194,6 +2197,90 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
  const fix=()=>{if(busy)return;const t=ctl.querySelector("strong"),b=ctl.querySelector("small");if(t&&b&&/^Chapter\s/.test(t.textContent)){busy=true;t.textContent=b.textContent.trim()+" "+t.textContent.replace(/^Chapter\s+/,"");busy=false}};
  new MutationObserver(fix).observe(ctl,{childList:true,subtree:true,characterData:true});fix();
 })();
+})();
+
+/* cloud sync: keeps notes, verse formatting and studies the same on every device you sign in on.
+   It only reads and writes your own data (never the Bible text). Needs a Supabase project (url + public key). */
+(function(){
+ const CFG=(()=>{let c={url:"https://dypzkilzkmgximxasojy.supabase.co",key:"sb_publishable_bD1LqHQHs2u-j7xV7HqsTw_zSc3tTvc"};try{Object.assign(c,JSON.parse(localStorage.getItem("bsync-cfg")||"{}"))}catch(e){}return c})();
+ if(!CFG.url||!CFG.key)return;
+ const MK="bsync-meta",AK="bsync-auth";
+ const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+ let meta=ld(MK,{base:{},cursor:0}),auth=ld(AK,null),busy=false,timer=0,msg="",applied=false,pend=false;
+ const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h+":"+s.length};
+ const sv=()=>{try{localStorage.setItem(MK,JSON.stringify(meta))}catch(e){}};
+ const sa=()=>{try{auth?localStorage.setItem(AK,JSON.stringify(auth)):localStorage.removeItem(AK)}catch(e){}};
+ const H=tok=>Object.assign({apikey:CFG.key,"Content-Type":"application/json"},tok?{Authorization:"Bearer "+tok}:{});
+ const token=async()=>{if(!auth)return null;if(auth.exp>Date.now()+60000)return auth.access;
+  const r=await fetch(CFG.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:H(),body:JSON.stringify({refresh_token:auth.refresh})});
+  if(!r.ok){if(r.status==400||r.status==401){auth=null;sa();draw()}throw new Error("auth")}
+  const j=await r.json();auth.access=j.access_token;auth.refresh=j.refresh_token||auth.refresh;auth.exp=Date.now()+(j.expires_in||3600)*1000;sa();return auth.access};
+ const login=async(email,pw)=>{const r=await fetch(CFG.url+"/auth/v1/token?grant_type=password",{method:"POST",headers:H(),body:JSON.stringify({email,password:pw})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||"Could not sign in");
+  const uid=j.user&&j.user.id||"";if(meta.uid&&meta.uid!==uid)meta={base:{},cursor:0};meta.uid=uid;sv();
+  auth={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:j.user&&j.user.email||email,uid};sa()};
+ const build=()=>{const o={};
+  Object.keys(D.notes||{}).forEach(k=>{o["n|"+k]={a:D.notes[k],i:(D.nids&&D.nids[k])||[]}});
+  Object.keys(D.fmt||{}).forEach(k=>{if(D.fmt[k])o["f|"+k]=D.fmt[k]});
+  Object.keys(D.plain||{}).forEach(k=>{if(D.plain[k])o["p|"+k]=D.plain[k]});
+  (D.studies||[]).forEach(s=>{o["s|"+s.id]=s});
+  if(D.sampleSeeded)o["m|seeded"]=1;return o};
+ const put=(key,v,del)=>{const t=key[0],k=key.slice(2);
+  if(t=="n"){if(del)delete D.notes[k];else{D.notes[k]=v.a;D.nids=D.nids||{};if(v.i&&v.i.length)D.nids[k]=v.i}}
+  else if(t=="f"){if(del)delete D.fmt[k];else D.fmt[k]=v}
+  else if(t=="p"){if(del)delete D.plain[k];else D.plain[k]=v}
+  else if(t=="s"){D.studies=D.studies||[];const i=D.studies.findIndex(s=>s.id==k);if(del){if(i>=0)D.studies.splice(i,1)}else if(i>=0)D.studies[i]=v;else D.studies.push(v)}
+  else if(t=="m"&&!del)D.sampleSeeded=1};
+ const busyEdit=()=>{const e=document.activeElement;return !!(e&&e.matches&&e.matches("input,textarea,select,[contenteditable],.note"))};
+ const finish=()=>{if(!applied)return;
+  const seen={};D.studies=(D.studies||[]).filter(s=>{if(s.ministry!=="Sample study")return true;if(seen[s.title])return false;seen[s.title]=1;return true});
+  try{localStorage.setItem("bs",JSON.stringify(D))}catch(e){}
+  applied=false;if(busyEdit()){pend=true}else location.reload()};
+ addEventListener("focusout",()=>{if(pend)setTimeout(()=>{if(pend&&!busyEdit()){pend=false;location.reload()}},800)},true);
+ async function sync(){if(busy||!auth)return;busy=true;setMsg("Syncing…");
+  try{const tk=await token();if(!tk)throw new Error("auth");
+   let loc=build();
+   {/* safety: if this device suddenly has no data it used to have (cleared storage, a bad load), never treat that as "delete everything": start over and take the cloud copy */
+    const sd=meta.base["m|seeded"],gone=Object.keys(meta.base).filter(k=>!(k in loc)&&!meta.base[k].d).length;
+    if((sd&&!sd.d&&!loc["m|seeded"])||(gone>=10&&gone>Object.keys(loc).length))meta={base:{},cursor:0,uid:meta.uid}}
+   const now=Date.now(),first=!meta.first;
+   Object.keys(loc).forEach(k=>{const h=hash(JSON.stringify(loc[k])),m=meta.base[k];if(!m||m.h!==h||m.d)meta.base[k]={h,t:(first&&!m)?1:now,d:0,x:1}});
+   Object.keys(meta.base).forEach(k=>{const m=meta.base[k];if(!(k in loc)&&!m.d)meta.base[k]={h:m.h,t:now,d:1,x:1}});
+   let since=Math.max(0,meta.cursor-600000),maxu=meta.cursor;
+   for(;;){const r=await fetch(CFG.url+"/rest/v1/records?select=key,value,updated_at,deleted&updated_at=gt."+since+"&order=updated_at.asc&limit=1000",{headers:H(tk)});
+    if(!r.ok)throw new Error("pull "+r.status);const rows=await r.json();
+    rows.forEach(x=>{maxu=Math.max(maxu,x.updated_at);const m=meta.base[x.key],rh=x.deleted?"":hash(JSON.stringify(x.value));
+     if(m&&!x.deleted&&!m.d&&m.h===rh){m.x=0;return}
+     if(m&&m.d&&x.deleted){m.x=0;return}
+     if(m&&m.x&&m.t>=x.updated_at)return;
+     put(x.key,x.value,x.deleted);meta.base[x.key]={h:rh,t:x.updated_at,d:x.deleted?1:0,x:0};applied=true});
+    if(rows.length<1000)break;since=rows[rows.length-1].updated_at}
+   const up=Object.keys(meta.base).filter(k=>meta.base[k].x);
+   for(let i=0;i<up.length;i+=100){const b=up.slice(i,i+100),stamp=Date.now();
+    const r=await fetch(CFG.url+"/rest/v1/records?on_conflict=user_id,key",{method:"POST",headers:Object.assign(H(tk),{Prefer:"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify(b.map(k=>({key:k,value:meta.base[k].d?null:loc[k],updated_at:stamp,deleted:!!meta.base[k].d})))});
+    if(!r.ok)throw new Error("push "+r.status);b.forEach(k=>{meta.base[k].x=0;meta.base[k].t=stamp});maxu=Math.max(maxu,stamp)}
+   meta.first=1;meta.cursor=maxu;sv();
+   setMsg("Synced "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));finish()
+  }catch(e){sv();setMsg(navigator.onLine===false?"Offline: will sync when you're back online":"Could not sync, will try again")}
+  busy=false}
+ const later=ms=>{clearTimeout(timer);if(auth)timer=setTimeout(sync,ms)};
+ const _save=save;save=function(){const r=_save.apply(this,arguments);later(4000);return r};
+ addEventListener("online",()=>later(500));
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)later(300);else later(0)});
+ setInterval(()=>{if(!document.hidden&&auth)sync()},45000);
+ /* settings panel */
+ const rs=document.getElementById("s-reset");if(!rs)return;
+ const g=document.createElement("div");g.className="sg";g.id="sync-g";rs.before(g);
+ function setMsg(t){msg=t;const m=document.getElementById("sy-m");if(m)m.textContent=t}
+ function draw(){
+  if(auth){g.innerHTML='<div class="sl">Cloud sync</div><div class="sy-s">Signed in as '+esc(auth.email||"")+'</div><div class="sy-m" id="sy-m">'+esc(msg)+'</div><div class="sy-r"><button id="sy-now">Sync now</button><button id="sy-out">Sign out</button></div>';
+   document.getElementById("sy-now").onclick=()=>sync();
+   document.getElementById("sy-out").onclick=()=>{auth=null;sa();msg="";draw()}}
+  else{g.innerHTML='<div class="sl">Cloud sync</div><input id="sy-e" type="email" placeholder="Email" autocomplete="username" autocapitalize="off"><input id="sy-p" type="password" placeholder="Password" autocomplete="current-password"><div class="sy-m" id="sy-m"></div><button id="sy-in">Sign in</button>';
+   const go=async()=>{const e=document.getElementById("sy-e").value.trim(),p=document.getElementById("sy-p").value;if(!e||!p){setMsg("Enter your email and password");return}
+    setMsg("Signing in…");try{await login(e,p);draw();sync()}catch(x){setMsg(x.message||"Could not sign in")}};
+   document.getElementById("sy-in").onclick=go;document.getElementById("sy-p").addEventListener("keydown",ev=>{if(ev.key=="Enter")go()})}}
+ draw();if(auth)setTimeout(sync,1500);
 })();
 
 </script>
