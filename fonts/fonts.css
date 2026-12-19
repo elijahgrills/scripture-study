@@ -1,0 +1,5 @@
+/* Licensed fonts supplied by the owner of this app. */
+@font-face{font-family:'Futura';font-style:normal;font-weight:400;font-display:swap;src:url(futura-book.woff2) format('woff2')}
+@font-face{font-family:'Futura';font-style:normal;font-weight:700;font-display:swap;src:url(futura-heavy.woff2) format('woff2')}
+@font-face{font-family:'Avenir Next';font-style:normal;font-weight:400;font-display:swap;src:url(avenir-next-regular.woff2) format('woff2')}
+@font-face{font-family:'Avenir Next';font-style:normal;font-weight:700;font-display:swap;src:url(avenir-next-bold.woff2) format('woff2')}
