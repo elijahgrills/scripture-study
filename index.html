@@ -840,6 +840,25 @@ body.sm #read .row>.vn>span::after{content:"";display:inline-block;width:6px;hei
 #sync-g input{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:inherit}
 #sync-g button{padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-weight:600;cursor:pointer;margin-right:8px}
 #sync-g .sy-s{font-size:14px;margin-bottom:4px}#sync-g .sy-m{font-size:12px;color:var(--mut);margin:2px 0 8px;min-height:15px}
+
+#shr{position:fixed;inset:0;z-index:300;background:var(--bg);color:var(--fg);display:none;flex-direction:column;font-family:var(--f,inherit)}
+#shr.on{display:flex}
+#shr .shh{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);flex:none}#shr .shh b{font-size:17px}
+#shr .shh button{margin-left:auto;background:none;border:0;color:var(--mut);font-size:22px;padding:4px 8px;cursor:pointer}
+#shr .shp{flex:none;height:min(34vh,300px);display:flex;justify-content:center;align-items:center;padding:12px 16px}
+#shr .shp canvas{max-width:100%;max-height:100%;width:auto;height:auto;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#shr .shs{flex:1;overflow:auto;padding:0 16px 8px;-webkit-overflow-scrolling:touch}
+#shr .shl{font:700 11px var(--f,inherit);letter-spacing:.1em;color:var(--mut);margin:14px 0 8px}
+#shr .shc{display:flex;gap:8px;flex-wrap:wrap}
+#shr .shc button,#shr .shn button{padding:9px 14px;border:1px solid var(--line);border-radius:99px;font:600 13px var(--f,inherit);background:var(--card);color:var(--fg);cursor:pointer}
+#shr .shc button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#shr .shc u{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.25);vertical-align:middle;margin-right:7px;text-decoration:none}
+#shr .shn{display:flex;align-items:center;gap:14px;font:600 14px var(--f,inherit)}#shr .shn button{width:40px;height:40px;padding:0;font-size:20px}#shr .shn button:disabled{opacity:.35}
+#shr .sht{display:flex;align-items:center;padding:8px 0;font:500 14px var(--f,inherit)}#shr .sht input{margin-left:auto;width:42px;height:24px;accent-color:var(--acc)}
+#shr .sha{flex:none;display:flex;gap:10px;padding:12px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#shr .sha button{flex:1;padding:14px;border-radius:99px;font:700 15px var(--f,inherit);border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+#shr .sha button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media(min-width:700px){#shr{left:50%;right:auto;width:480px;transform:translateX(-50%);border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 </style>
 </head>
 <body>
@@ -2164,14 +2183,14 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
 /* ---------- tapping a verse number asks: write a note, add to a study, or select the verse ---------- */
 (function(){
  const ic=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
- const IC={note:ic('<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>'),study:ic('<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>'),sel:ic('<path d="M4 7h16M4 12h16M4 17h10"/>'),cmp:ic('<rect x="3.5" y="5" width="7.5" height="14" rx="1.6"/><rect x="13" y="5" width="7.5" height="14" rx="1.6"/><path d="M6 9h2.5M6 12h2.5M15.5 9H18M15.5 12H18"/>')};
+ const IC={note:ic('<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>'),study:ic('<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>'),sel:ic('<path d="M4 7h16M4 12h16M4 17h10"/>'),cmp:ic('<rect x="3.5" y="5" width="7.5" height="14" rx="1.6"/><rect x="13" y="5" width="7.5" height="14" rx="1.6"/><path d="M6 9h2.5M6 12h2.5M15.5 9H18M15.5 12H18"/>'),shr:ic('<path d="M12 15V4M12 4l-4 4M12 4l4 4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>')};
  let pop=null,bypass=false,anchor=null;
  const close=()=>{if(pop){pop.remove();pop=null}if(anchor){anchor.classList.remove("vp-on");anchor=null}};
  const open=(span)=>{
   close();const row=span.closest(".row");if(!row)return;anchor=span;span.classList.add("vp-on");
   const ref=(span.dataset.ref||"").trim()||"Verse "+span.textContent.trim();
   pop=document.createElement("div");pop.className="vpop";pop.setAttribute("role","menu");
-  pop.innerHTML=`<button data-a="note" role="menuitem"><i>${IC.note}</i>Write a note</button><button data-a="study" role="menuitem"><i>${IC.study}</i>Add to a study</button><button data-a="cmp" role="menuitem"><i>${IC.cmp}</i>Compare editions</button><button data-a="sel" role="menuitem" class="vq"><i>${IC.sel}</i>Select verse</button>`;
+  pop.innerHTML=`<button data-a="note" role="menuitem"><i>${IC.note}</i>Write a note</button><button data-a="study" role="menuitem"><i>${IC.study}</i>Add to a study</button><button data-a="cmp" role="menuitem"><i>${IC.cmp}</i>Compare editions</button><button data-a="shr" role="menuitem"><i>${IC.shr}</i>Share as image</button><button data-a="sel" role="menuitem" class="vq"><i>${IC.sel}</i>Select verse</button>`;
   document.body.appendChild(pop);
   const r=span.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,w=pop.offsetWidth,h=pop.offsetHeight;
   let x=Math.max(10,Math.min(r.left-8,vw-w-10)),y=r.bottom+8;if(y+h>vh-10)y=Math.max(10,r.top-h-8);
@@ -2180,6 +2199,7 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
    if(a=="note"){const t=row.querySelector(".vn .an");t&&t.click()}
    else if(a=="study"){const t=row.querySelector(".vn .as");t&&t.click()}
    else if(a=="cmp"){const k=((row.querySelector(".vt")||{}).dataset||{}).k||"",p=k.split("|");if(p.length>=3&&window.__cmpOpen)window.__cmpOpen(p[0],p[1],p[2])}
+   else if(a=="shr"){const k=((row.querySelector(".vt")||{}).dataset||{}).k||"",p=k.split("|");if(p.length>=3&&window.__shareOpen)window.__shareOpen(p[0],+p[1],+p[2])}
    else{bypass=true;try{span.click()}finally{bypass=false}}});
   requestAnimationFrame(()=>pop&&pop.classList.add("on"));
  };
@@ -2190,6 +2210,58 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
  },true);
  document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
  addEventListener("scroll",close,true);addEventListener("resize",close);
+})();
+/* ---------- share a verse as an image (reads the verse text from the selected edition; never writes to it) ---------- */
+(function(){
+ const STY={paper:["Paper","#faf8f3","#25302b","#3f6355","#8a8f8b","c"],sage:["Sage",["#4a6f60","#2f4a3f"],"#f4f1e8","#d6e2da","#b9cbc1","l"],night:["Night","#141414","#e9dfc8","#c9a45c","#8c8472","c",1],sand:["Sand","#e8dfc8","#3a2f1c","#9a6b2c","#8a7a5c","l"]};
+ const FNT={Lora:["'Lora',Georgia,serif",400,"Lora"],Avenir:["'Avenir Next',Avenir,sans-serif",700,"Avenir Next"],Garamond:["'EB Garamond',Georgia,serif",400,"EB Garamond"],Futura:["Futura,'Futura PT','Century Gothic',sans-serif",400,"Futura"]};
+ const SHP={Square:[1080,1080],Portrait:[1080,1350],Story:[1080,1920],Wide:[1600,900]};
+ let S=null,el=null,tok=0;
+ const txt=(bk,ch,v)=>{try{const j=getB(edId);const x=j&&j[bk]&&j[bk][ch-1];const a=Array.isArray(x)?x:(x&&x.v);return a&&a[v-1]!=null?String(a[v-1]).replace(/[\[\]]/g,"").replace(/¶\s*/g,"").replace(/\s+/g," ").trim():null}catch(e){return null}};
+ const count=(bk,ch)=>{try{const j=getB(edId),x=j[bk][ch-1],a=Array.isArray(x)?x:x.v;return a.length}catch(e){return 99}};
+ const edName=()=>"KJV "+edId;
+ const spaced=(c,t,x,y,sp,al)=>{let w=0;for(const ch of t)w+=c.measureText(ch).width+sp;w-=sp;let cx=al=="center"?x-w/2:x;c.textAlign="left";for(const ch of t){c.fillText(ch,cx,y);cx+=c.measureText(ch).width+sp}};
+ function wrap(c,t,mw){const out=[];let cur="";for(const w of t.split(" ")){const n=cur?cur+" "+w:w;if(c.measureText(n).width>mw&&cur){out.push(cur);cur=w}else cur=n}if(cur)out.push(cur);return out}
+ function draw(cv,o){const[W,H]=SHP[o.shape],st=STY[o.style],fn=FNT[o.font];cv.width=W;cv.height=H;const c=cv.getContext("2d");
+  if(Array.isArray(st[1])){const g=c.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,st[1][0]);g.addColorStop(1,st[1][1]);c.fillStyle=g}else c.fillStyle=st[1];c.fillRect(0,0,W,H);
+  const pad=Math.round(W*.12),mw=W-pad*2,ctr=st[5]=="c",fw=o.style=="sage"&&o.font!="Avenir"?700:fn[1],ref=o.ref?o.refText:"";
+  const refH=ref?110:0,avail=H-pad*2-refH-(o.ed?60:0);let fs=Math.round(W*.075),lines;
+  for(;fs>22;fs-=2){c.font=`${fw} ${fs}px ${fn[0]}`;lines=wrap(c,o.text,mw);if(lines.length*fs*1.38<=avail)break}
+  const lh=fs*1.38,bh=lines.length*lh+refH,y0=(H-bh)/2+(o.ed?-20:0)+fs*.95;
+  c.fillStyle=st[2];c.font=`${fw} ${fs}px ${fn[0]}`;c.textBaseline="alphabetic";c.textAlign=ctr?"center":"left";const tx=ctr?W/2:pad;
+  lines.forEach((l,i)=>c.fillText(l,tx,y0+i*lh));
+  if(ref){c.fillStyle=st[3];c.font=`600 ${Math.round(W*.026)}px 'Open Sauce Sans',${fn[0]}`;spaced(c,ref.toUpperCase(),tx,y0+lines.length*lh+W*.03,Math.round(W*.0045),ctr?"center":"left")}
+  if(o.ed){c.fillStyle=st[4];c.font=`500 ${Math.round(W*.02)}px 'Open Sauce Sans',sans-serif`;spaced(c,edName().toUpperCase(),W/2,H-Math.round(H*.05),Math.round(W*.004),"center")}
+  if(st[6]){c.fillStyle=st[3];c.fillRect(W/2-36,Math.round(H*.09),72,4)}}
+ function refText(){const a=S.v,b=S.v+S.n-1;return S.bk+" "+S.ch+":"+a+(S.n>1?"\u2013"+b:"")}
+ function body(){const t=[];for(let i=0;i<S.n;i++){const x=txt(S.bk,S.ch,S.v+i);if(x)t.push(x)}return t.join(" ")}
+ async function paint(){const my=++tok;const f=FNT[S.font];try{await Promise.all([document.fonts.load(`${f[1]} 40px ${f[0]}`),document.fonts.load("600 20px 'Open Sauce Sans'")])}catch(e){}if(my!=tok||!S)return;
+  S.cv=S.cv||document.createElement("canvas");draw(S.cv,{...S,text:body(),refText:refText()});const pv=el.querySelector(".shp");pv.innerHTML="";const p=S.cv.cloneNode();p.getContext("2d").drawImage(S.cv,0,0);pv.append(p)}
+ function chips(key,opts,lab){return `<div class="shl">${lab}</div><div class="shc">${opts.map(o=>`<button data-k="${key}" data-v="${o[0]}" class="${S[key]==o[0]?"on":""}">${o[2]||""}${o[1]}</button>`).join("")}</div>`}
+ function ui(){const max=Math.min(8,count(S.bk,S.ch)-S.v+1);
+  el.innerHTML=`<div class="shh"><b>Share verse</b><button data-k="x" aria-label="Close">\u2715</button></div><div class="shp" aria-label="Preview"></div><div class="shs">
+   ${chips("style",Object.keys(STY).map(k=>[k,STY[k][0],`<u style="background:${Array.isArray(STY[k][1])?STY[k][1][0]:STY[k][1]}"></u>`]),"STYLE")}
+   ${chips("shape",Object.keys(SHP).map(k=>[k,k]),"SHAPE")}
+   ${chips("font",Object.keys(FNT).map(k=>[k,k]),"FONT")}
+   <div class="shl">VERSES</div><div class="shn"><button data-k="m" aria-label="Fewer verses"${S.n<=1?" disabled":""}>\u2212</button><span>${S.n} verse${S.n>1?"s":""}</span><button data-k="p" aria-label="More verses"${S.n>=max?" disabled":""}>+</button></div>
+   <div class="shl">SHOW</div><label class="sht"><span>Reference</span><input type="checkbox" data-k="ref"${S.ref?" checked":""}></label><label class="sht"><span>Bible edition</span><input type="checkbox" data-k="ed"${S.ed?" checked":""}></label></div>
+   <div class="sha"><button data-k="save">Save image</button><button data-k="share" class="p">Share\u2026</button></div>`;paint()}
+ const blob=()=>new Promise(r=>S.cv.toBlob(r,"image/png"));
+ const fname=()=>(refText().replace(/[^A-Za-z0-9 ]/g,"").replace(/\s+/g,"-")||"verse")+".png";
+ async function out(share){await paint();const b=await blob();if(!b)return;const f=new File([b],fname(),{type:"image/png"});
+  if(share&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name=="AbortError")return}}
+  const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=fname();document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+ function close(){if(el)el.classList.remove("on");S=null;tok++}
+ el=document.createElement("div");el.id="shr";el.setAttribute("role","dialog");el.setAttribute("aria-label","Share verse as image");document.body.append(el);
+ el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!S)return;const k=b.dataset.k,v=b.dataset.v;
+  if(k=="x")return close();if(k=="save")return out(false);if(k=="share")return out(true);
+  if(k=="m")S.n=Math.max(1,S.n-1);else if(k=="p")S.n++;else S[k]=v;if(k=="m"||k=="p"||k=="style"||k=="shape"||k=="font")ui()});
+ el.addEventListener("change",e=>{const i=e.target;if(S&&(i.dataset.k=="ref"||i.dataset.k=="ed")){S[i.dataset.k]=i.checked;paint()}});
+ document.addEventListener("keydown",e=>{if(e.key=="Escape"&&S)close()});
+ window.__shareOpen=(bk,ch,v)=>{if(txt(bk,ch,v)==null)return;const d=(()=>{try{return JSON.parse(localStorage.getItem("shr-o")||"{}")}catch(e){return{}}})();
+  S={bk,ch,v,n:1,style:STY[d.style]?d.style:"paper",shape:SHP[d.shape]?d.shape:"Square",font:FNT[d.font]?d.font:"Lora",ref:d.ref!==false,ed:d.ed!==false};
+  el.classList.add("on");ui()};
+ el.addEventListener("click",e=>{if(S&&e.target.closest("button[data-k]"))try{localStorage.setItem("shr-o",JSON.stringify({style:S.style,shape:S.shape,font:S.font,ref:S.ref,ed:S.ed}))}catch(x){}});
 })();
 /* ---------- chapter pill reads "Genesis 15" ---------- */
 (function(){
