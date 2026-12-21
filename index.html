@@ -859,6 +859,9 @@ body.sm #read .row>.vn>span::after{content:"";display:inline-block;width:6px;hei
 #shr .sha button{flex:1;padding:14px;border-radius:99px;font:700 15px var(--f,inherit);border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
 #shr .sha button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
 @media(min-width:700px){#shr{left:50%;right:auto;width:480px;transform:translateX(-50%);border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+
+/* grid is the only book layout: hide the List/Grid switch */
+#nav .so{display:none}
 </style>
 </head>
 <body>
@@ -2080,7 +2083,7 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
  function pick(i){const x=items[i];if(!x)return;close();try{if(x.bk==st.book&&x.ch==st.ch){goV(x.v);nav()}else{go(x.bk,x.ch,x.v);setMenu(false,true);nav()}}catch(er){}}
 
  const MG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg>';
- try{if(bo=="chr"||bo=="az"){bo="canon";localStorage.setItem("bo","canon")}}catch(er){}
+ try{if(bo!="grid"){bo="grid";localStorage.setItem("bo","grid")}}catch(er){}
  /* Grid view: its search bar is itself the quick find. Results list right under it, replacing the grid while there is a query. */
  let qgv="",gi=[],gc=0;
  function gres0(){const q=qgv.replace(/[\s:.,;]+$/,""),r=find(q);gi=[];gc=0;
