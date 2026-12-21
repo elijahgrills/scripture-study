@@ -862,6 +862,21 @@ body.sm #read .row>.vn>span::after{content:"";display:inline-block;width:6px;hei
 
 /* grid is the only book layout: hide the List/Grid switch */
 #nav .so{display:none}
+
+/* verse history: full page instead of a floating window */
+#hpan.on{position:fixed;inset:0;left:0;right:0;top:0;bottom:0;width:auto;max-width:none;min-width:0;max-height:none;height:100%;border:0;border-radius:0;box-shadow:none;background:var(--bg);z-index:70;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);animation:hpfull .26s cubic-bezier(.22,.8,.2,1)}
+@keyframes hpfull{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+#hpan .hph{padding:18px 20px 10px;font-size:13px;width:100%;max-width:680px;margin:0 auto;box-sizing:border-box}
+#hpan .hpb{display:flex;align-items:center;gap:10px}
+#hpan .hpc{padding:8px 14px;font-size:12px}
+#hpan .hpx{height:38px;width:38px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg);font-size:18px;line-height:1;text-align:center;cursor:pointer}
+#hpan .hpl{max-height:none;flex:1;width:100%;max-width:680px;margin:0 auto;box-sizing:border-box;padding:4px 12px 24px}
+#hpan .hpi{height:auto;min-height:68px;padding:10px 12px;font-size:16px;gap:16px}
+#hpan .hpi::before{left:16.5px}
+#hpan .hpt b{font-size:17px}#hpan .hpt small{font-size:14px;margin-top:2px}
+#hpan .hpd{width:11px;height:11px;box-shadow:0 0 0 3px var(--bg)}#hpan .hpi.on .hpd{box-shadow:0 0 0 3px var(--bg),0 0 0 5px color-mix(in srgb,var(--acc) 35%,transparent)}
+#hpan .e{padding:30px 24px;font-size:16px;text-align:center}
+body:has(#hpan.on) header{visibility:hidden}
 </style>
 </head>
 <body>
@@ -2266,6 +2281,13 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
   el.classList.add("on");ui()};
  el.addEventListener("click",e=>{if(S&&e.target.closest("button[data-k]"))try{localStorage.setItem("shr-o",JSON.stringify({style:S.style,shape:S.shape,font:S.font,ref:S.ref,ed:S.ed}))}catch(x){}});
 })();
+/* ---------- verse history opens as a full page ---------- */
+(function(){try{
+ const h0=hpHtml;hpHtml=function(){return h0.apply(this,arguments).replace('<button class="hpc" data-clear="1">Clear</button>','<span class="hpb"><button class="hpc" data-clear="1">Clear</button><button class="hpx" data-close="1" aria-label="Close history">\u2715</button></span>')};
+ const p=$("#hpan");if(!p)return;
+ p.addEventListener("click",e=>{const b=e.target.closest("[data-close]");if(b){e.stopPropagation();e.preventDefault();p.classList.remove("on")}},true);
+ document.addEventListener("keydown",e=>{if(e.key=="Escape"&&p.classList.contains("on"))p.classList.remove("on")});
+}catch(er){}})();
 /* ---------- chapter pill reads "Genesis 15" ---------- */
 (function(){
  const ctl=$("#ctl");if(!ctl)return;let busy=false;
