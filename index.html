@@ -877,6 +877,22 @@ body.sm #read .row>.vn>span::after{content:"";display:inline-block;width:6px;hei
 #hpan .hpd{width:11px;height:11px;box-shadow:0 0 0 3px var(--bg)}#hpan .hpi.on .hpd{box-shadow:0 0 0 3px var(--bg),0 0 0 5px color-mix(in srgb,var(--acc) 35%,transparent)}
 #hpan .e{padding:30px 24px;font-size:16px;text-align:center}
 body:has(#hpan.on) header{visibility:hidden}
+
+/* A–Z book finder */
+#nav .gsb.azy{position:relative;margin-right:64px}
+#nav .azb{position:absolute;right:-62px;top:0;bottom:0;width:54px;padding:0;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:700 14px var(--f,inherit);letter-spacing:.02em;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#nav .azb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#nav.az .gw>.gt:not(.n){display:none}
+#nav:has(#qgl.on) .azp{display:none}
+.azp{padding:6px 0 14px}
+.azl{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;padding:4px 10px 10px}
+.azl button{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:700 15px var(--f,inherit);padding:0;cursor:pointer}
+.azl button:disabled{opacity:.28;background:transparent;cursor:default}
+.azl button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.azh{font:700 12px var(--f,inherit);letter-spacing:.09em;text-transform:uppercase;color:var(--mut);padding:6px 16px 8px}
+.azg{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px}
+.azg button{height:62px;border-radius:12px;border:0;padding:0 14px;text-align:left;font:600 17px var(--f,inherit);color:#25302b;background:hsl(var(--h,150) 55% 70%/.9)}
+.azg button.cur{outline:2px solid var(--acc);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -2287,6 +2303,26 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
  const p=$("#hpan");if(!p)return;
  p.addEventListener("click",e=>{const b=e.target.closest("[data-close]");if(b){e.stopPropagation();e.preventDefault();p.classList.remove("on")}},true);
  document.addEventListener("keydown",e=>{if(e.key=="Escape"&&p.classList.contains("on"))p.classList.remove("on")});
+}catch(er){}})();
+/* ---------- A–Z book finder (book level of the grid menu). Only filters/sorts what is shown; touches no Bible data ---------- */
+(function(){try{
+ let azOn=false,azL=null;
+ const key=n=>{const m=/^(\d)\s*(.*)$/.exec(n);return[(m?m[2]:n).toLowerCase(),m?+m[1]:0]};
+ const first=n=>key(n)[0].charAt(0).toUpperCase();
+ const sorted=()=>B.slice().sort((a,b)=>{const x=key(a),y=key(b);return x[0]<y[0]?-1:x[0]>y[0]?1:x[1]-y[1]});
+ const has=new Set(B.map(first));
+ function panel(){const L="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");let list=sorted();if(azL)list=list.filter(n=>first(n)==azL);
+  const c=azL?list.length+" book"+(list.length==1?"":"s")+" start"+(list.length==1?"s":"")+" with "+azL:"All books, A to Z";
+  return '<div class="azp"><div class="azl" role="group" aria-label="Jump to letter">'+L.map(x=>`<button type="button" data-azl="${x}"${has.has(x)?"":" disabled"} class="${x==azL?"on":""}">${x}</button>`).join("")+'</div><div class="azh">'+c+'</div><div class="azg">'+list.map(n=>`<button type="button" data-gb="${esc(n)}" title="${esc(n)}" style="--h:${hue(B.indexOf(n))}" class="${n==st.book?"cur":""}">${esc(n)}</button>`).join("")+'</div></div>'}
+ function apply(){const N=$("#nav");if(!N)return;const bar=N.querySelector(".gsb"),book=typeof gl!=="undefined"&&gl==0&&!!N.querySelector(".gw")&&!!bar;
+  const want=book&&azOn;if(N.classList.contains("az")!==want){if(want)N.classList.add("az");else N.classList.remove("az")}
+  if(!book){if(azOn&&!document.body.classList.contains("mo")){azOn=false;azL=null}return}
+  if(!bar.querySelector(".azb")){bar.classList.add("azy");bar.insertAdjacentHTML("beforeend",`<button type="button" class="azb${azOn?" on":""}" data-az="1" aria-pressed="${azOn}" aria-label="Alphabetical book finder">A\u2013Z</button>`)}
+  if(azOn&&!N.querySelector(".azp")){const q=N.querySelector("#qgl");(q||bar).insertAdjacentHTML("afterend",panel())}}
+ const n0=nav;nav=function(){const r=n0.apply(this,arguments);try{apply()}catch(e){}return r};
+ const N=$("#nav");if(N)N.addEventListener("click",e=>{const b=e.target.closest("[data-az]");if(b){e.preventDefault();e.stopPropagation();azOn=!azOn;azL=null;nav();return}const l=e.target.closest("[data-azl]");if(l&&!l.disabled){e.stopPropagation();azL=azL==l.dataset.azl?null:l.dataset.azl;nav()}},true);
+ new MutationObserver(()=>{if(azOn&&!document.body.classList.contains("mo")){azOn=false;azL=null;try{nav()}catch(e){}}}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+ nav();
 }catch(er){}})();
 /* ---------- chapter pill reads "Genesis 15" ---------- */
 (function(){
