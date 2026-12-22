@@ -893,6 +893,7 @@ body:has(#hpan.on) header{visibility:hidden}
 .azg{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px}
 .azg button{height:62px;border-radius:12px;border:0;padding:0 14px;text-align:left;font:600 17px var(--f,inherit);color:#25302b;background:hsl(var(--h,150) 55% 70%/.9)}
 .azg button.cur{outline:2px solid var(--acc);outline-offset:-2px}
+#hpan{overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -2303,6 +2304,18 @@ R.addEventListener("pointerup",endDrag);R.addEventListener("pointercancel",endDr
  const p=$("#hpan");if(!p)return;
  p.addEventListener("click",e=>{const b=e.target.closest("[data-close]");if(b){e.stopPropagation();e.preventDefault();p.classList.remove("on")}},true);
  document.addEventListener("keydown",e=>{if(e.key=="Escape"&&p.classList.contains("on"))p.classList.remove("on")});
+
+ /* swipe down anywhere to leave (only when the list is scrolled to the top) */
+ let sy=0,sx=0,dy=0,drag=false,t0=0,tgt=null,top0=true;
+ const atTop=el=>{for(;el&&el!==p.parentNode;el=el.parentElement){if(el.scrollTop>0)return false;if(el===p)break}return true};
+ p.addEventListener("touchstart",e=>{if(!p.classList.contains("on")||e.touches.length!=1)return;const t=e.touches[0];sy=t.clientY;sx=t.clientX;dy=0;drag=false;t0=Date.now();tgt=e.target;top0=atTop(tgt)},{passive:true});
+ p.addEventListener("touchmove",e=>{if(!p.classList.contains("on")||e.touches.length!=1)return;const t=e.touches[0],y=t.clientY-sy,x=t.clientX-sx;
+  if(!drag){if(y>8&&Math.abs(y)>Math.abs(x)*1.2&&top0){drag=true;p.style.transition="none";p.style.animation="none"}else return}
+  dy=Math.max(0,y);p.style.transform="translateY("+dy+"px)";p.style.opacity=String(Math.max(.35,1-dy/600));if(e.cancelable)e.preventDefault()},{passive:false});
+ const end=()=>{if(!drag)return;drag=false;const v=dy/Math.max(1,Date.now()-t0);p.style.transition="transform .22s ease,opacity .22s ease";
+  if(dy>110||(v>.6&&dy>40)){p.style.transform="translateY(100%)";p.style.opacity="0";setTimeout(()=>{p.classList.remove("on");p.style.transition=p.style.transform=p.style.opacity=p.style.animation=""},230)}
+  else{p.style.transform="";p.style.opacity="";setTimeout(()=>{p.style.transition=p.style.animation=""},230)}dy=0};
+ p.addEventListener("touchend",end,{passive:true});p.addEventListener("touchcancel",end,{passive:true});
 }catch(er){}})();
 /* ---------- A–Z book finder (book level of the grid menu). Only filters/sorts what is shown; touches no Bible data ---------- */
 (function(){try{
